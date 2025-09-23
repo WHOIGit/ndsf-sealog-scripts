@@ -279,6 +279,60 @@ def handle_jds_packet(packet):
     )
 
 
+def handle_mds_packet(packet):
+    # mROV packet format:
+    #
+    # MDS YYYY/MM/DD HH:MM:SS.SSS Lat Lon Z Depth Alt SOG COG Northing Easting Roll Pitch Heading
+    #
+    # An example packet:
+    #
+    # MDS 2026/07/20 19:04:48.623 -70.7023 41.4841 0.149333 0.149333 59.8507 0.5 211.523 4.5939e+06 357886 7.39752e-08 1.11312e-25 1.63908e-14
+
+    data = packet.decode().rstrip('\n').split(' ')
+
+    if not data or data[0] != 'MDS':
+        return
+
+    # Check for sufficient fields: MDS + date + time + 12 data fields
+    if len(data) < 15:
+        logger.warning(f'MDS packet has insufficient fields: {len(data)} < 15')
+        return
+
+    timestamp = parse_dsl_timestamp(f'{data[1]} {data[2]}')
+
+    # Field names follow the JDS handler; fields named None are not recorded.
+    fields = (
+        ('latitude', 'ddeg'),
+        ('longitude', 'ddeg'),
+        (None, None),            # z
+        ('depth', 'meters'),
+        ('altitude', 'meters'),
+        (None, None),            # speed over ground
+        (None, None),            # course over ground
+        ('local_x', 'meters'),   # northing
+        ('local_y', 'meters'),   # easting
+        ('roll', 'deg'),
+        ('pitch', 'deg'),
+        ('heading', 'deg'),
+    )
+
+    # Record this packet to our cache.
+    #
+    # Note: As in the original Sealog script, we do not convert any data types;
+    # everything is passed to Sealog as a string. :(
+    add_cache_entry(
+        timestamp=timestamp,
+        aux_data={
+            'data_source': 'vehicleRealtimeNavData',
+            'data_array': [
+                { 'data_name': name, 'data_value': value, 'data_uom': unit }
+                for value, (name, unit) in zip(data[3:], fields)
+                if name is not None
+            ]
+        }
+    )
+
+
 def handle_odr_packet(packet):
     # An example packet, see data_thread() in jason-rov/data_thread.cpp:
     #
@@ -388,6 +442,7 @@ if __name__ == '__main__':
         'ICL': handle_icl_packet,
         'ICLC': handle_iclc_packet,
         'JDS': handle_jds_packet,
+        'MDS': handle_mds_packet,
         'ODR': handle_odr_packet,
     }
 
