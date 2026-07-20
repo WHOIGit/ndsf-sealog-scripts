@@ -60,6 +60,8 @@ def add_cache_entry(aux_data, timestamp=None):
         else:
             break  # early exit since we are in sorted order
 
+    logger.debug(f'Adding cache entry: {aux_data}')
+
     # Insert the entry into the cache maintaining sorted order 
     timestamps = [x.timestamp for x in AUX_DATA_CACHE]
     AUX_DATA_CACHE.insert(
@@ -370,6 +372,7 @@ def handle_odr_packet(packet):
 
 
 async def udp_listener(handler):
+    logger.info(f'Binding to port {ARGS.port}')
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
@@ -378,6 +381,7 @@ async def udp_listener(handler):
 
     while True:
         packet = await asyncio.get_running_loop().sock_recv(s, 1024)
+        logger.debug(f'Received packet: {packet}')
         try:
             handler(packet)
         except:
@@ -385,24 +389,65 @@ async def udp_listener(handler):
 
 
 async def handle_event(event):
+    logger.debug(f'Processing event: {event}')
+    
+    # Extract event timestamp and ID for debugging
+    event_id = event['message']['id']
+    event_ts_str = event['message']['ts']
+    logger.debug(f'Event ID: {event_id}, Event timestamp string: {event_ts_str}')
+    
     event_ts = datetime.datetime.strptime(event['message']['ts'],
                                           '%Y-%m-%dT%H:%M:%S.%fZ')\
                                 .replace(tzinfo=datetime.timezone.utc)
+    logger.debug(f'Parsed event timestamp: {event_ts}')
 
-    aux_data_ts, aux_data = get_cache_entry(event_ts)
+    try:
+        aux_data_ts, aux_data = get_cache_entry(event_ts)
+        logger.debug(f'Found aux data for event {event_id}: '
+                     f'timestamp={aux_data_ts}, '
+                     f'data_source={aux_data.get("data_source", "unknown")}')
+        logger.debug(f'Aux data details: {aux_data}')
+    except ValueError as e:
+        logger.warning(f'No aux data available for event {event_id}: {e}')
+        logger.debug(f'Cache state - size: {len(AUX_DATA_CACHE)}, timestamps: '
+                     f'{[entry.timestamp for entry in AUX_DATA_CACHE[:5]]}...')
+        return
+
+    # Calculate time difference for debugging
+    time_diff = abs((event_ts - aux_data_ts).total_seconds())
+    logger.debug(f'Time difference between event and aux data: '
+                 f'{time_diff:.1f}s (max_age: {ARGS.max_age}s)')
 
     # Do not associate with the event if the aux_data we found is too old
-    if abs((event_ts - aux_data_ts).total_seconds()) > ARGS.max_age:
-        logger.info('Ignoring event older than maximum age')
+    if time_diff > ARGS.max_age:
+        logger.info(f'Not adding stale aux data to {event_id} '
+                    f'(age: {time_diff:.1f}s > max: {ARGS.max_age}s)')
         return
 
     # Associate the aux_data with this event
     aux_data['event_id'] = event['message']['id']
-    requests.post(
-        f'{apiServerURL}{eventAuxDataAPIPath}',
-        headers=headers,
-        json=aux_data,
-    )
+    logger.debug(f'Associating aux data with event {event_id}')
+    logger.debug(f'Posting to URL: {apiServerURL}{eventAuxDataAPIPath}')
+    logger.debug(f'Request payload: {aux_data}')
+    
+    try:
+        response = requests.post(
+            f'{apiServerURL}{eventAuxDataAPIPath}',
+            headers=headers,
+            json=aux_data,
+        )
+        logger.debug(f'API response status: {response.status_code}')
+        if response.status_code == 201:
+            logger.debug(
+                f'Successfully associated aux data with event {event_id}')
+        else:
+            logger.warning(f'API request failed for event {event_id}: '
+                           f'status={response.status_code}, '
+                           f'response={response.text}')
+    except Exception as e:
+        e.add_note(
+            f'Exception occurred while posting aux data for event {event_id}')
+        raise
 
 
 async def event_listener():
@@ -451,8 +496,14 @@ if __name__ == '__main__':
                         help='Maximum age of an event that will be annotated')
     parser.add_argument('--port', type=int, required=True)
     parser.add_argument('--type', dest='parser', choices=parsers, required=True)
+    parser.add_argument('--log-level', default='INFO',
+                        choices=['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'],
+                        help='Set the logging level')
 
     ARGS = parser.parse_args()
     ARGS.parser = parsers[ARGS.parser]
+
+    # Configure logging level based on command line argument
+    logging.getLogger().setLevel(getattr(logging, ARGS.log_level))
 
     asyncio.run(main())
