@@ -85,4 +85,4 @@ if __name__ == '__main__':
         print('mkdir -p ${DEST_DIR}/' + args.loweringID + '/' + 'SulisCam')
         print(new_copyScript)
     else:
-        logger.warn("Nothing to return")
+        logger.warning("Nothing to return")
