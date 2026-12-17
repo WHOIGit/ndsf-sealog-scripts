@@ -8,16 +8,11 @@
 import argparse
 import asyncio
 import datetime
-import json
 import logging
 import re
 import socket
-import urllib.request
 
-import websockets
-
-from python_sealog.settings import apiServerURL, eventTemplatesAPIPath, \
-                                   headers, wsServerURL
+import sealog
 
 
 # Parse command-line arguments
@@ -44,19 +39,7 @@ EXCLUDE_SET = {'ASNAP'}
 
 
 CLIENT_WSID = 'sealog2VirtualVan'
-
-HELLO = {
-    'type': 'hello',
-    'id': CLIENT_WSID,
-    'auth': {'headers': headers},
-    'version': '2',
-    'subs': ['/ws/status/newEvents'],
-}
-
-PING = {
-    'type': 'ping',
-    'id': CLIENT_WSID,
-}
+CLIENT = sealog.Client.from_env()
 
 
 LOG_LEVEL = logging.DEBUG
@@ -83,14 +66,7 @@ logger.addHandler(ch)
 event_templates = {}
 
 def get_event_templates():
-    req = urllib.request.Request(
-        f'{apiServerURL}{eventTemplatesAPIPath}',
-        headers=headers
-    )
-    with urllib.request.urlopen(req) as r:
-        j = json.loads(r.read().decode())
-
-    for template in j:
+    for template in CLIENT.get_event_templates():
         event_templates[template['event_value']] = template
 
     # Put in a bogus event template for free form events
@@ -167,35 +143,12 @@ async def handle_event(event):
     sock.sendto(line.encode(), args.virtualvan)
 
 
-async def event_listener():
-    async with websockets.connect(wsServerURL) as websocket:
-        await websocket.send(json.dumps(HELLO))
-
-        while True:
-            try:
-                msg = json.loads(await websocket.recv())
-
-                if msg.get('type') == 'ping':
-                    logger.debug('Acknowledging ping from server')
-                    await websocket.send(json.dumps(PING))
-                elif msg.get('type') == 'pub':
-                    await handle_event(msg)
-                else:
-                    logger.debug(f'Ignoring message of type {msg.get("type")}')
-            except websockets.exceptions.ConnectionClosedError:
-                logger.error('The connection to the server was lost')
-                break
-            except:
-                logger.exception(
-                    'An exception occurred while processing a message')
-
-
 async def main():
     # Call this once just so we fail early instead of doing so when the first
     # event arrives.
     get_event_templates()
 
-    await event_listener()
+    await CLIENT.listen(CLIENT_WSID, ['/ws/status/newEvents'], handle_event)
 
 
 if __name__ == '__main__':

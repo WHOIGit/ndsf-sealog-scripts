@@ -5,14 +5,10 @@ as Sealog says ASNAPs be created.
 '''
 
 import argparse
-import json
 import logging
 import time
-import urllib.parse
-import urllib.request
 
-from python_sealog.settings import apiServerURL, customVarAPIPath, \
-                                   eventsAPIPath, headers
+import sealog
 
 
 logging.basicConfig(level=logging.INFO)
@@ -28,27 +24,16 @@ EVENT_TEMPLATE = {
 }
 
 
+CLIENT = sealog.Client.from_env()
+
+
 def is_asnap_enabled():
-    query = urllib.parse.urlencode({'name': ASNAP_STATUS_VAR_NAME})
-    req = urllib.request.Request(
-        f'{apiServerURL}{customVarAPIPath}?{query}',
-        headers=headers,
-    )
-    with urllib.request.urlopen(req) as r:
-        response = json.loads(r.read().decode())
-    assert type(response) == type([])
-    return response[0]['custom_var_value'] == 'On'
+    var = CLIENT.get_custom_var(ASNAP_STATUS_VAR_NAME)
+    return var is not None and var['custom_var_value'] == 'On'
 
 
 def post_asnap_event():
-    req = urllib.request.Request(
-        f'{apiServerURL}{eventsAPIPath}',
-        data=json.dumps(EVENT_TEMPLATE).encode(),
-        headers={**headers, 'Content-Type': 'application/json'},
-        method='POST',
-    )
-    with urllib.request.urlopen(req):
-        pass
+    CLIENT.create_event(EVENT_TEMPLATE)
 
 
 if __name__ == '__main__':

@@ -18,7 +18,6 @@
 #  Created: 2018-09-26
 # Modified: 2019-02-11
 
-import urllib.request
 import json
 import argparse
 import csv
@@ -29,8 +28,9 @@ from datetime import datetime
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
-from python_sealog.settings import apiServerURL, eventsAPIPath, \
-                                   eventAuxDataAPIPath, headers
+import sealog
+
+client = sealog.Client.from_env()
 
 
 DEST_IMAGE_DIRECTORY = '/home/jason/sealog-files/images/SulisCam'
@@ -76,16 +76,9 @@ def translate_file_to_events(ppfx_file, source_dir):
             print("Adding Event Record")
 
             try:
-                req = urllib.request.Request(
-                    f'{apiServerURL}/{eventsAPIPath}',
-                    data=json.dumps(event).encode(),
-                    headers={**headers, 'Content-Type': 'application/json'},
-                    method='POST',
-                )
-                with urllib.request.urlopen(req) as r:
-                    responseObj = json.loads(r.read().decode())
+                responseObj = client.create_event(event)
 
-                print(f'{apiServerURL}/{eventsAPIPath}')
+                print(f'{client.api_url}/api/v1/events')
                 print(json.dumps(event))
                 print(responseObj)
 
@@ -107,14 +100,7 @@ def translate_file_to_events(ppfx_file, source_dir):
                 print("Adding Renav Aux Data Record")
 
                 try:
-                    req = urllib.request.Request(
-                        f'{apiServerURL}/{eventAuxDataAPIPath}',
-                        data=json.dumps(renavData).encode(),
-                        headers={**headers, 'Content-Type': 'application/json'},
-                        method='POST',
-                    )
-                    with urllib.request.urlopen(req):
-                        pass
+                    client.create_event_aux_data(renavData)
                 except Exception as error:
                     print(error)
                     print(event)
@@ -130,14 +116,7 @@ def translate_file_to_events(ppfx_file, source_dir):
                 print("Adding framegrabber Aux Data Record")
 
                 try:
-                    req = urllib.request.Request(
-                        f'{apiServerURL}/{eventAuxDataAPIPath}',
-                        data=json.dumps(framegrabberData).encode(),
-                        headers={**headers, 'Content-Type': 'application/json'},
-                        method='POST',
-                    )
-                    with urllib.request.urlopen(req):
-                        pass
+                    client.create_event_aux_data(framegrabberData)
                 except Exception as error:
                     print(error)
                     print(event)

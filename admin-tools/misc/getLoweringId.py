@@ -17,8 +17,6 @@
 #  Author: Webb Pinner webbpinner@gmail.com
 # Created: 2018-11-07
 
-import urllib.request
-import json
 import argparse
 import os
 import sys
@@ -26,10 +24,10 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.realpath(__file__)))))
 
-from python_sealog.settings import apiServerURL, headers, loweringsAPIPath
+import sealog
 
-# FIXME: Override apiServerURL because we're outside of Docker
-apiServerURL = "https://localhost/sealog/server"
+# Default to host-side URL when invoked outside of Docker
+api_url = os.environ.get('SEALOG_API_URL') or 'https://localhost/sealog/server'
 
 
 if __name__ == '__main__':
@@ -39,10 +37,8 @@ if __name__ == '__main__':
 
   args = parser.parse_args()
 
-  req = urllib.request.Request(f'{apiServerURL}/{loweringsAPIPath}', headers=headers)
-  with urllib.request.urlopen(req) as r:
-    lowerings = json.loads(r.read().decode())
-  for lowering in lowerings:
+  client = sealog.Client.from_env(api_url=api_url)
+  for lowering in client.get_lowerings():
     if lowering['lowering_id'] == args.lowering_id:
       print(lowering['id'])
       break
