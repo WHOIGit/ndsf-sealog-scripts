@@ -106,6 +106,28 @@ class Client:
             return None
         return json.loads(raw.decode())
 
+    def login(self, username: str, password: str) -> str:
+        result = self.request(
+            'POST',
+            '/api/v1/auth/login',
+            json_body={'username': username, 'password': password},
+        )
+        self.token = result['token']
+        return self.token
+
+    def validate_token(self) -> bool:
+        if not self.token:
+            return False
+        try:
+            self.request('GET', '/api/v1/auth/validate')
+        except urllib.error.HTTPError as e:
+            if e.code == 401:
+                with e:
+                    e.read()
+                return False
+            raise
+        return True
+
     def get_custom_var(self, name: str) -> dict[str, Any] | None:
         results = self.request(
             'GET', '/api/v1/custom_vars', params={'name': name}, allow_404=True,
@@ -208,3 +230,57 @@ class Client:
                     logger.exception(
                         'An exception occurred while processing a message',
                     )
+
+
+def _main(argv: Sequence[str] | None = None) -> int:
+    import argparse
+    import getpass
+    import sys
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest='command', required=True)
+
+    token_parser = subparsers.add_parser(
+        'token',
+        help='Reuse SEALOG_TOKEN if valid, otherwise log in and print a new JWT',
+    )
+    token_parser.add_argument('--url', default=None)
+    token_parser.add_argument(
+        '--username', default=os.environ.get('SEALOG_USERNAME') or 'admin',
+    )
+
+    args = parser.parse_args(argv)
+    if args.command == 'token':
+        existing = os.environ.get('SEALOG_TOKEN', '').strip()
+        client = Client.from_env(api_url=args.url, token=existing)
+        try:
+            if existing and client.validate_token():
+                print(existing)
+                return 0
+            if 'SEALOG_PASSWORD' in os.environ:
+                password = os.environ['SEALOG_PASSWORD']
+            elif sys.stdin.isatty():
+                password = getpass.getpass()
+            else:
+                print(
+                    'SEALOG_PASSWORD is required when SEALOG_TOKEN is missing '
+                    'or invalid',
+                    file=sys.stderr,
+                )
+                return 2
+            print(client.login(args.username, password))
+            return 0
+        except urllib.error.HTTPError as e:
+            with e:
+                e.read()
+            print(f'error: {e}', file=sys.stderr)
+            return 2 if e.code in (401, 403) else 1
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            print(f'error: {e}', file=sys.stderr)
+            return 1
+
+    return 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(_main())
