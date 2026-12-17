@@ -17,7 +17,7 @@
 #  Author: Webb Pinner webbpinner@gmail.com
 # Created: 2018-09-26
 
-import requests
+import urllib.request
 import json
 import argparse
 import os
@@ -39,9 +39,9 @@ if __name__ == '__main__':
 
   args = parser.parse_args()
 
-  r = requests.get(f'{apiServerURL}/{cruisesAPIPath}', headers=headers)
-
-  cruises = json.loads(r.text)
+  req = urllib.request.Request(f'{apiServerURL}/{cruisesAPIPath}', headers=headers)
+  with urllib.request.urlopen(req) as r:
+    cruises = json.loads(r.read().decode())
   for cruise in cruises:
     if cruise['cruise_id'] == args.cruise_id:
       print(cruise['id'])

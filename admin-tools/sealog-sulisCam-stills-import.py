@@ -18,7 +18,7 @@
 #  Created: 2018-09-26
 # Modified: 2019-02-11
 
-import requests
+import urllib.request
 import json
 import argparse
 import csv
@@ -76,8 +76,14 @@ def translate_file_to_events(ppfx_file, source_dir):
             print("Adding Event Record")
 
             try:
-                r = requests.post(f'{apiServerURL}/{eventsAPIPath}', headers=headers, data = json.dumps(event))
-                responseObj = json.loads(r.text)
+                req = urllib.request.Request(
+                    f'{apiServerURL}/{eventsAPIPath}',
+                    data=json.dumps(event).encode(),
+                    headers={**headers, 'Content-Type': 'application/json'},
+                    method='POST',
+                )
+                with urllib.request.urlopen(req) as r:
+                    responseObj = json.loads(r.read().decode())
 
                 print(f'{apiServerURL}/{eventsAPIPath}')
                 print(json.dumps(event))
@@ -101,7 +107,14 @@ def translate_file_to_events(ppfx_file, source_dir):
                 print("Adding Renav Aux Data Record")
 
                 try:
-                    r = requests.post(f'{apiServerURL}/{eventAuxDataAPIPath}', headers=headers, data = json.dumps(renavData))
+                    req = urllib.request.Request(
+                        f'{apiServerURL}/{eventAuxDataAPIPath}',
+                        data=json.dumps(renavData).encode(),
+                        headers={**headers, 'Content-Type': 'application/json'},
+                        method='POST',
+                    )
+                    with urllib.request.urlopen(req):
+                        pass
                 except Exception as error:
                     print(error)
                     print(event)
@@ -117,7 +130,14 @@ def translate_file_to_events(ppfx_file, source_dir):
                 print("Adding framegrabber Aux Data Record")
 
                 try:
-                    r = requests.post(f'{apiServerURL}/{eventAuxDataAPIPath}', headers=headers, data = json.dumps(framegrabberData))
+                    req = urllib.request.Request(
+                        f'{apiServerURL}/{eventAuxDataAPIPath}',
+                        data=json.dumps(framegrabberData).encode(),
+                        headers={**headers, 'Content-Type': 'application/json'},
+                        method='POST',
+                    )
+                    with urllib.request.urlopen(req):
+                        pass
                 except Exception as error:
                     print(error)
                     print(event)

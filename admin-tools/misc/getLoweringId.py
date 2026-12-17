@@ -17,7 +17,7 @@
 #  Author: Webb Pinner webbpinner@gmail.com
 # Created: 2018-11-07
 
-import requests
+import urllib.request
 import json
 import argparse
 import os
@@ -39,9 +39,9 @@ if __name__ == '__main__':
 
   args = parser.parse_args()
 
-  r = requests.get(f'{apiServerURL}/{loweringsAPIPath}', headers=headers)
-
-  lowerings = json.loads(r.text)
+  req = urllib.request.Request(f'{apiServerURL}/{loweringsAPIPath}', headers=headers)
+  with urllib.request.urlopen(req) as r:
+    lowerings = json.loads(r.read().decode())
   for lowering in lowerings:
     if lowering['lowering_id'] == args.lowering_id:
       print(lowering['id'])

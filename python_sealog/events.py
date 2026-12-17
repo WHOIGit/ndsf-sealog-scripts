@@ -1,7 +1,7 @@
-import requests
 import json
 import logging
 
+from ._request import request
 from .settings import apiServerURL, headers, eventsAPIPath
 
 
@@ -9,10 +9,10 @@ def getEvent(event_uid):
 
     try:
         url = apiServerURL + eventsAPIPath + "/" + event_uid
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            event = json.loads(r.text)
+        if status != 404:
+            event = json.loads(text)
             logging.debug(json.dumps(event))
             return event
 
@@ -35,15 +35,15 @@ def getEventsByCruise(cruise_uid, export_format="json", filter=""):
             + "?format="
             + export_format
         )
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
+        if status != 404:
 
             if export_format == "json":
-                events = json.loads(r.text)
+                events = json.loads(text)
                 return events
 
-            return r.text
+            return text
 
         if export_format == "json":
             events = json.loads("[]")
@@ -69,15 +69,15 @@ def getEventsByLowering(lowering_uid, export_format="json", filter=""):
         if filter != "":
             url += "&value=" + filter
 
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
+        if status != 404:
 
             if export_format == "json":
-                events = json.loads(r.text)
+                events = json.loads(text)
                 return events
 
-            return r.text
+            return text
 
         if export_format == "json":
             events = json.loads("[]")

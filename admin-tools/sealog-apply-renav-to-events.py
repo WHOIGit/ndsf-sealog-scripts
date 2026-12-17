@@ -11,7 +11,7 @@
 #  Created: 2018-11-07
 # Modified: 2019-05-11
 
-import requests
+import urllib.request
 import json
 import argparse
 import csv
@@ -34,16 +34,18 @@ auxDataTemplate = {
 
 def get_events(lowering_uid):
     try:
-        r = requests.get(f'{apiServerURL}/{eventsAPIPath}/bylowering/{lowering_uid}', headers=headers)
-        return json.loads(r.text)
+        req = urllib.request.Request(f'{apiServerURL}/{eventsAPIPath}/bylowering/{lowering_uid}', headers=headers)
+        with urllib.request.urlopen(req) as r:
+            return json.loads(r.read().decode())
     except Exception as error:
         print(error)
         return None
 
 def get_lowering_uid(lowering_id):
     try:
-        r = requests.get(f'{apiServerURL}/{loweringsAPIPath}?lowering_id={lowering_id}', headers=headers)
-        response = json.loads(r.text)
+        req = urllib.request.Request(f'{apiServerURL}/{loweringsAPIPath}?lowering_id={lowering_id}', headers=headers)
+        with urllib.request.urlopen(req) as r:
+            response = json.loads(r.read().decode())
 
         if response[0]['lowering_id']:
             return response[0]['id']
@@ -86,7 +88,14 @@ def match_ppi_to_event(ppi_file, events):
                 print("Adding Aux Data Record to event:", event['ts'], '-->', event['event_value'])
 
                 try:
-                    r = requests.post(f'{apiServerURL}/{eventAuxDataAPIPath}', headers=headers, data = json.dumps(ppi_data))
+                    req = urllib.request.Request(
+                        f'{apiServerURL}/{eventAuxDataAPIPath}',
+                        data=json.dumps(ppi_data).encode(),
+                        headers={**headers, 'Content-Type': 'application/json'},
+                        method='POST',
+                    )
+                    with urllib.request.urlopen(req):
+                        pass
                     #Copy file
                 except Exception as error:
                     print("Error:", error)
@@ -104,7 +113,14 @@ def match_ppi_to_event(ppi_file, events):
                 # print("Adding Aux Data Record to event:", event['ts'], '-->', event['event_value'])
 
                 # try:
-                #     r = requests.post(f'{apiServerURL}/{eventAuxDataAPIPath}', headers=headers, data = json.dumps(ppi_data))
+                #     req = urllib.request.Request(
+                #         f'{apiServerURL}/{eventAuxDataAPIPath}',
+                #         data=json.dumps(ppi_data).encode(),
+                #         headers={**headers, 'Content-Type': 'application/json'},
+                #         method='POST',
+                #     )
+                #     with urllib.request.urlopen(req):
+                #         pass
                 #     #Copy file
                 # except Exception as error:
                 #     print("Error:", error)

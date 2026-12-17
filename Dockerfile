@@ -7,11 +7,7 @@ FROM python:3.14
 #        http://199.92.162.241/squid-ca-cert.crt \
 # && update-ca-certificates
 
-# Use the CA bundle mounted from the host, rather than those that come with
-# the certifi package.
-ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
-
-# Likewise when using the ssl module
+# Use the CA bundle mounted from the host when using the ssl module.
 ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 
 # Disable buffering so that output appears in logs immediately

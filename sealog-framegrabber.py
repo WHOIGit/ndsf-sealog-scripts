@@ -17,9 +17,10 @@ import datetime
 import json
 import logging
 import os
+import urllib.error
 import urllib.parse
+import urllib.request
 
-import requests
 import socketio
 import websockets
 
@@ -58,12 +59,8 @@ LAST_HEARTBEAT = None
 
 def download_url(url):
     logger.info('Downloading frame from %s', url)
-    data = bytearray()
-    with requests.get(url, stream=True, timeout=ARGS.timeout) as r:
-        r.raise_for_status()
-        for chunk in r.iter_content(chunk_size=8192):
-            data += chunk
-    return data
+    with urllib.request.urlopen(url, timeout=ARGS.timeout) as r:
+        return r.read()
 
 
 def attach_framegrabs(event, grabs):
@@ -86,11 +83,22 @@ def attach_framegrabs(event, grabs):
 
     # Post the new auxiliary data
     logger.info('Associating grabbed frames with event %s', event.id)
-    requests.post(
+    req = urllib.request.Request(
         f'{apiServerURL}{eventAuxDataAPIPath}',
-        headers=headers,
-        json=aux_data,
+        data=json.dumps(aux_data).encode(),
+        headers={**headers, 'Content-Type': 'application/json'},
+        method='POST',
     )
+    try:
+        with urllib.request.urlopen(req):
+            pass
+    except urllib.error.HTTPError as e:
+        with e:
+            logger.warning(
+                'Failed to associate grabbed frames with event %s: '
+                'status=%s, response=%s',
+                event.id, e.code, e.read().decode(errors='replace'),
+            )
 
 
 # Handle an incoming Sealog events by contacting all known framegrabbers and

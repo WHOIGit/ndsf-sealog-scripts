@@ -16,8 +16,8 @@ import asyncio
 import json
 import logging
 import time
+import urllib.request
 
-import requests
 import websockets
 
 from python_sealog.custom_vars import getCustomVarUIDByName, setCustomVar
@@ -94,11 +94,14 @@ def stamp_lowering_milestone(milestone, event):
     else:
         raise ValueError('Unexpected milestone')
 
-    requests.patch(
+    req = urllib.request.Request(
         f'{apiServerURL}{loweringsAPIPath}/{lowering["lowering_id"]}',
-        headers=headers,
-        json=payload,
+        data=json.dumps(payload).encode(),
+        headers={**headers, 'Content-Type': 'application/json'},
+        method='PATCH',
     )
+    with urllib.request.urlopen(req):
+        pass
 
 
 async def handle_event(event):

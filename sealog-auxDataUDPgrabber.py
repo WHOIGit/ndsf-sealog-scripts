@@ -12,8 +12,9 @@ import datetime
 import json
 import logging
 import socket
+import urllib.error
+import urllib.request
 
-import requests
 import websockets
 
 from python_sealog.settings import apiServerURL, eventAuxDataAPIPath, headers, \
@@ -430,24 +431,33 @@ async def handle_event(event):
     logger.debug(f'Posting to URL: {apiServerURL}{eventAuxDataAPIPath}')
     logger.debug(f'Request payload: {aux_data}')
     
+    req = urllib.request.Request(
+        f'{apiServerURL}{eventAuxDataAPIPath}',
+        data=json.dumps(aux_data).encode(),
+        headers={**headers, 'Content-Type': 'application/json'},
+        method='POST',
+    )
     try:
-        response = requests.post(
-            f'{apiServerURL}{eventAuxDataAPIPath}',
-            headers=headers,
-            json=aux_data,
-        )
-        logger.debug(f'API response status: {response.status_code}')
-        if response.status_code == 201:
-            logger.debug(
-                f'Successfully associated aux data with event {event_id}')
-        else:
-            logger.warning(f'API request failed for event {event_id}: '
-                           f'status={response.status_code}, '
-                           f'response={response.text}')
+        with urllib.request.urlopen(req) as response:
+            status = response.status
+            body = response.read().decode(errors='replace')
+    except urllib.error.HTTPError as e:
+        with e:
+            status = e.code
+            body = e.read().decode(errors='replace')
     except Exception as e:
         e.add_note(
             f'Exception occurred while posting aux data for event {event_id}')
         raise
+
+    logger.debug(f'API response status: {status}')
+    if status == 201:
+        logger.debug(
+            f'Successfully associated aux data with event {event_id}')
+    else:
+        logger.warning(f'API request failed for event {event_id}: '
+                       f'status={status}, '
+                       f'response={body}')
 
 
 async def event_listener():

@@ -1,7 +1,7 @@
-import requests
 import json
 import logging
 
+from ._request import request
 from .settings import apiServerURL, headers, eventTemplatesAPIPath
 
 
@@ -9,10 +9,10 @@ def getEventTemplates():
 
     try:
         url = apiServerURL + eventTemplatesAPIPath
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            eventTemplates = json.loads(r.text)
+        if status != 404:
+            eventTemplates = json.loads(text)
             logging.debug(json.dumps(eventTemplates))
             return eventTemplates
 

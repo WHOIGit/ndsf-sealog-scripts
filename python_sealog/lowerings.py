@@ -1,23 +1,24 @@
-import requests
 import json
 import logging
 
+from ._request import request
 from .settings import apiServerURL, headers, loweringsAPIPath
 
 
 def getLoweringUIDByID(lowering_id):
 
+    text = ""
     try:
         url = apiServerURL + loweringsAPIPath
-        r = requests.get(url, headers=headers)
+        _, text = request(url, headers, allow_404=False)
 
-        lowerings = json.loads(r.text)
+        lowerings = json.loads(text)
         for lowering in lowerings:
             if lowering["lowering_id"] == lowering_id:
                 logging.debug(json.dumps(lowering))
                 return lowering["id"]
     except Exception as error:
-        logging.error(r.text)
+        logging.error(text or error)
         logging.debug(str(error))
         raise error
 
@@ -26,10 +27,10 @@ def getLowerings():
 
     try:
         url = apiServerURL + loweringsAPIPath
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            lowerings = json.loads(r.text)
+        if status != 404:
+            lowerings = json.loads(text)
             return lowerings
 
     except Exception as error:
@@ -41,10 +42,10 @@ def getLoweringUIDsByCruise(cruise_uid):
 
     try:
         url = apiServerURL + loweringsAPIPath + "/bycruise/" + cruise_uid
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            lowerings = json.loads(r.text)
+        if status != 404:
+            lowerings = json.loads(text)
             logging.debug(json.dumps(lowerings))
             return (lowering["id"] for lowering in lowerings)
 
@@ -57,10 +58,10 @@ def getLoweringIDsByCruise(cruise_uid):
 
     try:
         url = apiServerURL + loweringsAPIPath + "/bycruise/" + cruise_uid
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            lowerings = json.loads(r.text)
+        if status != 404:
+            lowerings = json.loads(text)
             logging.debug(json.dumps(lowerings))
             return (lowering["lowering_id"] for lowering in lowerings)
 
@@ -73,10 +74,10 @@ def getLowering(lowering_uid):
 
     try:
         url = apiServerURL + loweringsAPIPath + "/" + lowering_uid
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            lowering = json.loads(r.text)
+        if status != 404:
+            lowering = json.loads(text)
             logging.debug(json.dumps(lowering))
             return lowering
 
@@ -89,10 +90,10 @@ def getLoweringByID(lowering_id):
 
     try:
         url = apiServerURL + loweringsAPIPath
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            lowerings = json.loads(r.text)
+        if status != 404:
+            lowerings = json.loads(text)
             for lowering in lowerings:
                 if lowering["lowering_id"] == lowering_id:
                     logging.debug(json.dumps(lowering))
@@ -107,10 +108,10 @@ def getLoweringsByCruise(cruise_uid):
 
     try:
         url = apiServerURL + loweringsAPIPath + "/bycruise/" + cruise_uid
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            lowerings = json.loads(r.text)
+        if status != 404:
+            lowerings = json.loads(text)
             logging.debug(json.dumps(lowerings))
             return lowerings
 
@@ -123,10 +124,10 @@ def getLoweringByEvent(event_uid):
 
     try:
         url = apiServerURL + loweringsAPIPath + "/byevent/" + event_uid
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            lowering = json.loads(r.text)
+        if status != 404:
+            lowering = json.loads(text)
             logging.debug(json.dumps(lowering))
             return lowering
 

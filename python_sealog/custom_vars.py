@@ -1,7 +1,7 @@
-import requests
 import json
 import logging
 
+from ._request import request
 from .settings import apiServerURL, headers, customVarAPIPath
 
 
@@ -9,11 +9,11 @@ def getCustomVar(var_uid):
 
     try:
         url = apiServerURL + customVarAPIPath + "/" + var_uid
-        r = requests.get(url, headers=headers)
-        logging.debug(r.text)
+        status, text = request(url, headers)
+        logging.debug(text)
 
-        if r.status_code != 404:
-            customVar = json.loads(r.text)
+        if status != 404:
+            customVar = json.loads(text)
             logging.debug(json.dumps(customVar))
             return customVar
 
@@ -27,11 +27,11 @@ def getCustomVarUIDByName(var_name):
 
     try:
         url = apiServerURL + customVarAPIPath
-        r = requests.get(url, headers=headers)
-        logging.debug(r.text)
+        status, text = request(url, headers)
+        logging.debug(text)
 
-        if r.status_code != 404:
-            customVars = json.loads(r.text)
+        if status != 404:
+            customVars = json.loads(text)
             for customVar in customVars:
                 if customVar["custom_var_name"] == var_name:
                     return customVar["id"]
@@ -46,12 +46,14 @@ def setCustomVar(var_uid, value):
 
     try:
         payload = {"custom_var_value": value}
-        r = requests.patch(
+        _, text = request(
             apiServerURL + customVarAPIPath + "/" + var_uid,
-            headers=headers,
-            data=json.dumps(payload),
+            headers,
+            method="PATCH",
+            data=payload,
+            allow_404=False,
         )
-        logging.debug(r.text)
+        logging.debug(text)
 
     except Exception as error:
         logging.error("Error updating custom variable ID")

@@ -1,7 +1,7 @@
-import requests
 import json
 import logging
 
+from ._request import request
 from .settings import apiServerURL, headers, cruisesAPIPath, loweringsAPIPath
 
 
@@ -9,10 +9,10 @@ def getCruise(cruise_uid):
 
     try:
         url = apiServerURL + cruisesAPIPath + "/" + cruise_uid
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            cruise = json.loads(r.text)
+        if status != 404:
+            cruise = json.loads(text)
             logging.debug(json.dumps(cruise))
             return cruise
 
@@ -25,10 +25,10 @@ def getCruises():
 
     try:
         url = apiServerURL + cruisesAPIPath
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            cruises = json.loads(r.text)
+        if status != 404:
+            cruises = json.loads(text)
             return cruises
 
     except Exception as error:
@@ -40,10 +40,10 @@ def getCruiseUIDByID(cruise_id):
 
     try:
         url = apiServerURL + cruisesAPIPath
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            cruises = json.loads(r.text)
+        if status != 404:
+            cruises = json.loads(text)
             for cruise in cruises:
                 if cruise["cruise_id"] == cruise_id:
                     logging.debug(json.dumps(cruise))
@@ -58,10 +58,10 @@ def getCruiseByID(cruise_id):
 
     try:
         url = apiServerURL + cruisesAPIPath
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            cruises = json.loads(r.text)
+        if status != 404:
+            cruises = json.loads(text)
             for cruise in cruises:
                 if cruise["cruise_id"] == cruise_id:
                     logging.debug(json.dumps(cruise))
@@ -74,33 +74,35 @@ def getCruiseByID(cruise_id):
 
 def getCruiseByLowering(lowering_uid):
 
+    text = ""
     try:
         url = apiServerURL + cruisesAPIPath + "/bylowering/" + lowering_uid
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            cruise = json.loads(r.text)
+        if status != 404:
+            cruise = json.loads(text)
             logging.debug(json.dumps(cruise))
             return cruise
 
     except Exception as error:
-        logging.error(r.text)
+        logging.error(text or error)
         logging.debug(str(error))
         raise error
 
 
 def getCruiseByEvent(event_uid):
 
+    text = ""
     try:
         url = apiServerURL + cruisesAPIPath + "/byevent/" + event_uid
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            cruise = json.loads(r.text)
+        if status != 404:
+            cruise = json.loads(text)
             logging.debug(json.dumps(cruise))
             return cruise
 
     except Exception as error:
-        logging.error(r.text)
+        logging.error(text or error)
         logging.debug(str(error))
         raise error

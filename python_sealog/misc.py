@@ -1,7 +1,7 @@
-import requests
 import json
 import logging
 
+from ._request import request
 from .settings import (
     apiServerURL,
     apiServerFilePath,
@@ -29,10 +29,10 @@ def getFramegrabListByLowering(lowering_uid):
             + query
         )
         logging.debug("URL: " + url)
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            framegrabs = json.loads(r.text)
+        if status != 404:
+            framegrabs = json.loads(text)
             for data in framegrabs:
                 for framegrab in data["data_array"]:
                     if framegrab["data_name"] == "filename":
@@ -60,10 +60,10 @@ def getFramegrabListByCruise(cruise_uid):
             + query
         )
         logging.debug("URL: " + url)
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            framegrabs = json.loads(r.text)
+        if status != 404:
+            framegrabs = json.loads(text)
             for data in framegrabs:
                 for framegrab in data["data_array"]:
                     if framegrab["data_name"] == "filename":

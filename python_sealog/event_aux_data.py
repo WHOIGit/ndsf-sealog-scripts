@@ -1,7 +1,7 @@
-import requests
 import json
 import logging
 
+from ._request import request
 from .settings import apiServerURL, headers, eventAuxDataAPIPath
 
 
@@ -13,10 +13,10 @@ def getEventAuxDataByCruise(cruise_uid, datasource=""):
         if datasource != "":
             url += "&datasource=" + datasource
 
-        r = requests.get(url, headers=headers)
+        status, text = request(url, headers)
 
-        if r.status_code != 404:
-            eventAuxData = json.loads(r.text)
+        if status != 404:
+            eventAuxData = json.loads(text)
             logging.debug(json.dumps(eventAuxData))
             return eventAuxData
 
@@ -33,9 +33,9 @@ def getEventAuxDataByLowering(lowering_uid, datasource=""):
         if datasource != "":
             url += "&datasource=" + datasource
 
-        r = requests.get(url, headers=headers)
+        _, text = request(url, headers, allow_404=False)
 
-        eventAuxData = json.loads(r.text)
+        eventAuxData = json.loads(text)
         logging.debug(json.dumps(eventAuxData))
         return eventAuxData
 
