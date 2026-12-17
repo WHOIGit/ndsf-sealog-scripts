@@ -123,7 +123,7 @@ async def handle_event(event):
             continue
 
         # The event template option names are normalized when they appear in an event
-        eto_name = re.sub('\s+', '_', eto_name.lower())
+        eto_name = re.sub(r'\s+', '_', eto_name.lower())
 
         for opt in event['message']['event_options']:
             opt_name = opt['event_option_name']

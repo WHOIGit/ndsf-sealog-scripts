@@ -97,8 +97,9 @@ def attach_framegrabs(event, grabs):
 # saving the resulting images to the event queue.
 async def handle_event(event):
     ts = datetime.datetime.strptime(event['message']['ts'],
-                                    '%Y-%m-%dT%H:%M:%S.%fZ')
-    if (datetime.datetime.utcnow() - ts).total_seconds() > ARGS.max_age:
+                                    '%Y-%m-%dT%H:%M:%S.%fZ')\
+                          .replace(tzinfo=datetime.timezone.utc)
+    if (datetime.datetime.now(datetime.timezone.utc) - ts).total_seconds() > ARGS.max_age:
          logger.info('Ignoring event older than maximum age')
          return
 
@@ -110,7 +111,7 @@ async def handle_event(event):
 
     frames = [None if isinstance(f, Exception) else f for f in frames]
     if not any(frames):
-        logger.warn('Could not contact any framegrabbers')
+        logger.warning('Could not contact any framegrabbers')
         return
 
     # Enqueue event for future processing
@@ -205,7 +206,7 @@ async def imaging_control_listener():
     @sio.on('SealogHeartbeat', namespace='/sealog')
     async def on_heartbeat(hb):
         global LAST_HEARTBEAT
-        LAST_HEARTBEAT = datetime.datetime.utcnow()
+        LAST_HEARTBEAT = datetime.datetime.now(datetime.timezone.utc)
 
         ARGS.grabbers = []
         for i, grabber_info in enumerate(hb.get('framegrabbers', [])):

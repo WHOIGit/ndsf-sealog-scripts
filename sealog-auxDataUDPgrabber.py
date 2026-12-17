@@ -46,7 +46,7 @@ AUX_DATA_CACHE = []
 
 
 def add_cache_entry(aux_data, timestamp=None):
-    now = datetime.datetime.utcnow().replace(tzinfo=datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.timezone.utc)
     timestamp = timestamp or now
 
     # Ignore entries that are too old
@@ -323,7 +323,7 @@ async def udp_listener(handler):
     s.bind(('', ARGS.port))
 
     while True:
-        packet = await asyncio.get_event_loop().sock_recv(s, 1024)
+        packet = await asyncio.get_running_loop().sock_recv(s, 1024)
         try:
             handler(packet)
         except:
