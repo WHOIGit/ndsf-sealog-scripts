@@ -18,7 +18,6 @@
 #  Created: 2018-09-26
 # Modified: 2019-02-11
 
-import requests
 import json
 import argparse
 import csv
@@ -29,8 +28,9 @@ from datetime import datetime
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
-from python_sealog.settings import apiServerURL, eventsAPIPath, \
-                                   eventAuxDataAPIPath, headers
+import sealog
+
+client = sealog.Client.from_env()
 
 
 DEST_IMAGE_DIRECTORY = '/home/jason/sealog-files/images/SulisCam'
@@ -76,10 +76,9 @@ def translate_file_to_events(ppfx_file, source_dir):
             print("Adding Event Record")
 
             try:
-                r = requests.post(f'{apiServerURL}/{eventsAPIPath}', headers=headers, data = json.dumps(event))
-                responseObj = json.loads(r.text)
+                responseObj = client.create_event(event)
 
-                print(f'{apiServerURL}/{eventsAPIPath}')
+                print(f'{client.api_url}/api/v1/events')
                 print(json.dumps(event))
                 print(responseObj)
 
@@ -101,7 +100,7 @@ def translate_file_to_events(ppfx_file, source_dir):
                 print("Adding Renav Aux Data Record")
 
                 try:
-                    r = requests.post(f'{apiServerURL}/{eventAuxDataAPIPath}', headers=headers, data = json.dumps(renavData))
+                    client.create_event_aux_data(renavData)
                 except Exception as error:
                     print(error)
                     print(event)
@@ -117,7 +116,7 @@ def translate_file_to_events(ppfx_file, source_dir):
                 print("Adding framegrabber Aux Data Record")
 
                 try:
-                    r = requests.post(f'{apiServerURL}/{eventAuxDataAPIPath}', headers=headers, data = json.dumps(framegrabberData))
+                    client.create_event_aux_data(framegrabberData)
                 except Exception as error:
                     print(error)
                     print(event)

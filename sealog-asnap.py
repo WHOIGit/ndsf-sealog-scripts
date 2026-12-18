@@ -8,10 +8,7 @@ import argparse
 import logging
 import time
 
-import requests
-
-from python_sealog.settings import apiServerURL, customVarAPIPath, \
-                                   eventsAPIPath, headers
+import sealog
 
 
 logging.basicConfig(level=logging.INFO)
@@ -27,22 +24,16 @@ EVENT_TEMPLATE = {
 }
 
 
+CLIENT = sealog.Client.from_env()
+
+
 def is_asnap_enabled():
-    response = requests.get(
-        f'{apiServerURL}{customVarAPIPath}',
-        params={'name': ASNAP_STATUS_VAR_NAME},
-        headers=headers,
-    ).json()
-    assert type(response) == type([])
-    return response[0]['custom_var_value'] == 'On'
+    var = CLIENT.get_custom_var(ASNAP_STATUS_VAR_NAME)
+    return var is not None and var['custom_var_value'] == 'On'
 
 
 def post_asnap_event():
-    requests.post(
-        f'{apiServerURL}{eventsAPIPath}',
-        headers=headers,
-        json=EVENT_TEMPLATE,
-    )
+    CLIENT.create_event(EVENT_TEMPLATE)
 
 
 if __name__ == '__main__':

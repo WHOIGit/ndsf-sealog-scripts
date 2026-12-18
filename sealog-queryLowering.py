@@ -9,7 +9,7 @@ import datetime
 import logging
 import sys
 
-import python_sealog.settings
+import sealog
 import time
 
 logging.basicConfig(level=logging.INFO)
@@ -17,18 +17,14 @@ logger = logging.getLogger(__file__)
 
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--url', default=python_sealog.settings.apiServerURL)
+parser.add_argument('--url', default=None)
 parser.add_argument('--get', dest='mode',
                     choices=('cruise', 'lowering', 'dive'), default='lowering')
 parser.add_argument('--time', default='now')
 args = parser.parse_args()
 
 
-# Override python_sealog's server URL, then do late import of API
-python_sealog.settings.apiServerURL = args.url
-
-import python_sealog.cruises
-import python_sealog.lowerings
+client = sealog.Client.from_env(api_url=args.url)
 
 
 # Handle synonymous dive/lowering
@@ -44,7 +40,7 @@ else:
     args.time = datetime.datetime.fromisoformat(fixzulu(args.time))
 
 # Find the first lowering that matches our timestamp
-for lowering in python_sealog.lowerings.getLowerings() or []:
+for lowering in client.get_lowerings():
     start = datetime.datetime.fromisoformat(fixzulu(lowering['start_ts']))
     stop  = datetime.datetime.fromisoformat(fixzulu(lowering['stop_ts']))
     if start <= args.time < stop:
@@ -59,7 +55,7 @@ if args.mode == 'lowering':
 
 # Look up the cruise for this lowering
 assert args.mode == 'cruise'
-cruise = python_sealog.cruises.getCruiseByLowering(lowering['id'])
+cruise = client.get_cruise_by_lowering(lowering['id'])
 
 if cruise is None:
     print('null')

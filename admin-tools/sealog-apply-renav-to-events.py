@@ -11,7 +11,6 @@
 #  Created: 2018-11-07
 # Modified: 2019-05-11
 
-import requests
 import json
 import argparse
 import csv
@@ -22,9 +21,9 @@ from datetime import datetime
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
-from python_sealog.settings import apiServerURL, eventsAPIPath, \
-                                   eventAuxDataAPIPath, headers, \
-                                   loweringsAPIPath
+import sealog
+
+client = sealog.Client.from_env()
 
 auxDataTemplate = {
     'event_id': None,
@@ -34,18 +33,16 @@ auxDataTemplate = {
 
 def get_events(lowering_uid):
     try:
-        r = requests.get(f'{apiServerURL}/{eventsAPIPath}/bylowering/{lowering_uid}', headers=headers)
-        return json.loads(r.text)
+        return client.get_events_by_lowering(lowering_uid)
     except Exception as error:
         print(error)
         return None
 
 def get_lowering_uid(lowering_id):
     try:
-        r = requests.get(f'{apiServerURL}/{loweringsAPIPath}?lowering_id={lowering_id}', headers=headers)
-        response = json.loads(r.text)
+        response = client.get_lowerings(lowering_id=lowering_id)
 
-        if response[0]['lowering_id']:
+        if response and response[0]['lowering_id']:
             return response[0]['id']
         else:
             return None
@@ -86,7 +83,7 @@ def match_ppi_to_event(ppi_file, events):
                 print("Adding Aux Data Record to event:", event['ts'], '-->', event['event_value'])
 
                 try:
-                    r = requests.post(f'{apiServerURL}/{eventAuxDataAPIPath}', headers=headers, data = json.dumps(ppi_data))
+                    client.create_event_aux_data(ppi_data)
                     #Copy file
                 except Exception as error:
                     print("Error:", error)
@@ -104,7 +101,7 @@ def match_ppi_to_event(ppi_file, events):
                 # print("Adding Aux Data Record to event:", event['ts'], '-->', event['event_value'])
 
                 # try:
-                #     r = requests.post(f'{apiServerURL}/{eventAuxDataAPIPath}', headers=headers, data = json.dumps(ppi_data))
+                #     client.create_event_aux_data(ppi_data)
                 #     #Copy file
                 # except Exception as error:
                 #     print("Error:", error)

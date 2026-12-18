@@ -17,8 +17,6 @@
 #  Author: Webb Pinner webbpinner@gmail.com
 # Created: 2018-09-26
 
-import requests
-import json
 import argparse
 import os
 import sys
@@ -26,10 +24,10 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.realpath(__file__)))))
 
-from python_sealog.settings import apiServerURL, cruisesAPIPath, headers
+import sealog
 
-# FIXME: Override apiServerURL because we're outside of Docker
-apiServerURL = "https://localhost/sealog/server"
+# Default to host-side URL when invoked outside of Docker
+api_url = os.environ.get('SEALOG_API_URL') or 'https://localhost/sealog/server'
 
 
 if __name__ == '__main__':
@@ -39,10 +37,8 @@ if __name__ == '__main__':
 
   args = parser.parse_args()
 
-  r = requests.get(f'{apiServerURL}/{cruisesAPIPath}', headers=headers)
-
-  cruises = json.loads(r.text)
-  for cruise in cruises:
+  client = sealog.Client.from_env(api_url=api_url)
+  for cruise in client.get_cruises():
     if cruise['cruise_id'] == args.cruise_id:
       print(cruise['id'])
       break

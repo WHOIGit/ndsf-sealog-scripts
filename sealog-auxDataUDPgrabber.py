@@ -9,15 +9,11 @@ import asyncio
 import bisect
 import collections
 import datetime
-import json
 import logging
 import socket
+import urllib.error
 
-import requests
-import websockets
-
-from python_sealog.settings import apiServerURL, eventAuxDataAPIPath, headers, \
-                                   wsServerURL
+import sealog
 
 
 logging.basicConfig(level=logging.INFO)
@@ -25,19 +21,7 @@ logger = logging.getLogger(__file__)
 
 
 CLIENT_WSID = 'alvinUDPgrabber'
-
-HELLO = {
-    'type': 'hello',
-    'id': CLIENT_WSID,
-    'auth': {'headers': headers},
-    'version': '2',
-    'subs': ['/ws/status/newEvents'],
-}
-
-PING = {
-    'type': 'ping',
-    'id': CLIENT_WSID,
-}
+CLIENT = sealog.Client.from_env()
 
 ARGS = None
 
@@ -427,55 +411,27 @@ async def handle_event(event):
     # Associate the aux_data with this event
     aux_data['event_id'] = event['message']['id']
     logger.debug(f'Associating aux data with event {event_id}')
-    logger.debug(f'Posting to URL: {apiServerURL}{eventAuxDataAPIPath}')
     logger.debug(f'Request payload: {aux_data}')
     
     try:
-        response = requests.post(
-            f'{apiServerURL}{eventAuxDataAPIPath}',
-            headers=headers,
-            json=aux_data,
-        )
-        logger.debug(f'API response status: {response.status_code}')
-        if response.status_code == 201:
-            logger.debug(
-                f'Successfully associated aux data with event {event_id}')
-        else:
+        CLIENT.create_event_aux_data(aux_data)
+    except urllib.error.HTTPError as e:
+        with e:
             logger.warning(f'API request failed for event {event_id}: '
-                           f'status={response.status_code}, '
-                           f'response={response.text}')
+                           f'status={e.code}, '
+                           f'response={e.read().decode(errors="replace")}')
     except Exception as e:
         e.add_note(
             f'Exception occurred while posting aux data for event {event_id}')
         raise
-
-
-async def event_listener():
-    async with websockets.connect(wsServerURL) as websocket:
-        await websocket.send(json.dumps(HELLO))
-
-        while True:
-            try:
-                msg = json.loads(await websocket.recv())
-
-                if msg.get('type') == 'ping':
-                    logger.debug('Acknowledging ping from server')
-                    await websocket.send(json.dumps(PING))
-                elif msg.get('type') == 'pub':
-                    await handle_event(msg)
-                else:
-                    logger.debug(f'Ignoring message of type {msg.get("type")}')
-            except websockets.exceptions.ConnectionClosedError:
-                logger.error('The connection to the server was lost')
-                break
-            except:
-                logger.exception(
-                    'An exception occurred while processing a message')
+    else:
+        logger.debug(
+            f'Successfully associated aux data with event {event_id}')
 
 
 async def main():
     await asyncio.gather(
-        event_listener(),
+        CLIENT.listen(CLIENT_WSID, ['/ws/status/newEvents'], handle_event),
         udp_listener(ARGS.parser),
     )
 

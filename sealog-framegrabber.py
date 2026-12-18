@@ -14,17 +14,15 @@ import argparse
 import asyncio
 import collections
 import datetime
-import json
 import logging
 import os
+import urllib.error
 import urllib.parse
+import urllib.request
 
-import requests
 import socketio
-import websockets
 
-from python_sealog.settings import apiServerURL, eventAuxDataAPIPath, headers, \
-                                   wsServerURL
+import sealog
 
 
 logging.basicConfig(level=logging.INFO)
@@ -32,19 +30,7 @@ logger = logging.getLogger(__file__)
 
 
 CLIENT_WSID = 'framegrabber'
-
-HELLO = {
-    'type': 'hello',
-    'id': CLIENT_WSID,
-    'auth': {'headers': headers},
-    'version': '2',
-    'subs': ['/ws/status/newEvents'],
-}
-
-PING = {
-    'type': 'ping',
-    'id': CLIENT_WSID,
-}
+CLIENT = sealog.Client.from_env()
 
 ARGS = None
 
@@ -58,12 +44,8 @@ LAST_HEARTBEAT = None
 
 def download_url(url):
     logger.info('Downloading frame from %s', url)
-    data = bytearray()
-    with requests.get(url, stream=True, timeout=ARGS.timeout) as r:
-        r.raise_for_status()
-        for chunk in r.iter_content(chunk_size=8192):
-            data += chunk
-    return data
+    with urllib.request.urlopen(url, timeout=ARGS.timeout) as r:
+        return r.read()
 
 
 def attach_framegrabs(event, grabs):
@@ -86,11 +68,15 @@ def attach_framegrabs(event, grabs):
 
     # Post the new auxiliary data
     logger.info('Associating grabbed frames with event %s', event.id)
-    requests.post(
-        f'{apiServerURL}{eventAuxDataAPIPath}',
-        headers=headers,
-        json=aux_data,
-    )
+    try:
+        CLIENT.create_event_aux_data(aux_data)
+    except urllib.error.HTTPError as e:
+        with e:
+            logger.warning(
+                'Failed to associate grabbed frames with event %s: '
+                'status=%s, response=%s',
+                event.id, e.code, e.read().decode(errors='replace'),
+            )
 
 
 # Handle an incoming Sealog events by contacting all known framegrabbers and
@@ -164,30 +150,6 @@ async def auxdata_worker():
         EVENT_QUEUE.task_done()
 
 
-# Listens for new events coming from Sealog
-async def event_listener():
-    async with websockets.connect(wsServerURL) as websocket:
-        await websocket.send(json.dumps(HELLO))
-
-        while True:
-            try:
-                msg = json.loads(await websocket.recv())
-
-                if msg.get('type') == 'ping':
-                    logger.debug('Acknowledging ping from server')
-                    await websocket.send(json.dumps(PING))
-                elif msg.get('type') == 'pub':
-                    await handle_event(msg)
-                else:
-                    logger.debug(f'Ignoring message of type {msg.get("type")}')
-            except websockets.exceptions.ConnectionClosedError:
-                logger.error('The connection to the server was lost')
-                break
-            except:
-                logger.exception(
-                    'An exception occurred while processing a message')
-
-
 # When an imaging control server is in play, this listener updates the list
 # of grabbers whenever the configuration changes.
 async def imaging_control_listener():
@@ -241,7 +203,7 @@ if __name__ == '__main__':
         EVENT_QUEUE = asyncio.Queue()
 
         await asyncio.gather(
-            event_listener(),
+            CLIENT.listen(CLIENT_WSID, ['/ws/status/newEvents'], handle_event),
             imaging_control_listener(),
             auxdata_worker(),
         )

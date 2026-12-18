@@ -28,7 +28,7 @@ API_SERVER_URL="https://localhost/sealog/server"
 FRAMEGRAB_SRC_DIR="$(docker volume inspect sealog_sealog-files --format '{{.Mountpoint}}')/images"
 
 # JWT authentication token
-TOKEN=$(cd .. && python3 -c 'from python_sealog.settings import token; print(token)')
+TOKEN="${SEALOG_TOKEN:-}"
 
 GET_LOWERING_OID_SCRIPT='python3 misc/getLoweringId.py'
 GET_CRUISE_OID_SCRIPT='python3 misc/getCruiseId.py'

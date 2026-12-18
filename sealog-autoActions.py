@@ -13,17 +13,9 @@ time to the time of the event.
 '''
 
 import asyncio
-import json
 import logging
-import time
 
-import requests
-import websockets
-
-from python_sealog.custom_vars import getCustomVarUIDByName, setCustomVar
-from python_sealog.lowerings import getLoweringByEvent
-from python_sealog.settings import apiServerURL, headers, loweringsAPIPath, \
-                                   wsServerURL
+import sealog
 
 
 logging.basicConfig(level=logging.INFO)
@@ -34,19 +26,7 @@ ASNAP_STATUS_VAR_NAME = 'asnapStatus'
 ASNAP_STATUS_VAR_ID = None
 
 CLIENT_WSID = 'autoActions'
-
-HELLO = {
-    'type': 'hello',
-    'id': CLIENT_WSID,
-    'auth': {'headers': headers},
-    'version': '2',
-    'subs': ['/ws/status/newEvents', '/ws/status/updateEvents'],
-}
-
-PING = {
-    'type': 'ping',
-    'id': CLIENT_WSID,
-}
+CLIENT = sealog.Client.from_env()
 
 AUX_DATA_TEMPLATE = {
     'event_id': None,
@@ -57,21 +37,22 @@ AUX_DATA_TEMPLATE = {
 
 def init_asnap_status_var_id():
     global ASNAP_STATUS_VAR_ID
-    ASNAP_STATUS_VAR_ID = getCustomVarUIDByName(ASNAP_STATUS_VAR_NAME)
+    var = CLIENT.get_custom_var(ASNAP_STATUS_VAR_NAME)
+    ASNAP_STATUS_VAR_ID = var['id'] if var else None
     logging.info(f'Got asnapStatus variable ID: {ASNAP_STATUS_VAR_ID}') 
 
 
 def enable_asnap():
     logger.info('Turning ASNAP on')
-    setCustomVar(ASNAP_STATUS_VAR_ID, 'On')
+    CLIENT.set_custom_var(ASNAP_STATUS_VAR_ID, 'On')
 
 def disable_asnap():
     logger.info('Turning ASNAP off')
-    setCustomVar(ASNAP_STATUS_VAR_ID, 'Off')
+    CLIENT.set_custom_var(ASNAP_STATUS_VAR_ID, 'Off')
 
 
 def stamp_lowering_milestone(milestone, event):
-    lowering = getLoweringByEvent(event['message']['id'])
+    lowering = CLIENT.get_lowering_by_event(event['message']['id'])
     if not lowering:
         logger.warning('Cannot stamp lowering record because there is no '
                        'active lowering')
@@ -94,11 +75,7 @@ def stamp_lowering_milestone(milestone, event):
     else:
         raise ValueError('Unexpected milestone')
 
-    requests.patch(
-        f'{apiServerURL}{loweringsAPIPath}/{lowering["lowering_id"]}',
-        headers=headers,
-        json=payload,
-    )
+    CLIENT.update_lowering(lowering['lowering_id'], payload)
 
 
 async def handle_event(event):
@@ -124,29 +101,6 @@ async def handle_event(event):
             stamp_lowering_milestone('stop', event)
 
 
-async def event_listener():
-    async with websockets.connect(wsServerURL) as websocket:
-        await websocket.send(json.dumps(HELLO))
-
-        while True:
-            try:
-                msg = json.loads(await websocket.recv())
-
-                if msg.get('type') == 'ping':
-                    logger.debug('Acknowledging ping from server')
-                    await websocket.send(json.dumps(PING))
-                elif msg.get('type') == 'pub':
-                    await handle_event(msg)
-                else:
-                    logger.debug(f'Ignoring message of type {msg.get("type")}')
-            except websockets.exceptions.ConnectionClosedError:
-                logger.error('The connection to the server was lost')
-                break
-            except:
-                logger.exception(
-                    'An exception occurred while processing a message')
-
-
 if __name__ == '__main__':
     try:
         init_asnap_status_var_id()
@@ -154,4 +108,8 @@ if __name__ == '__main__':
         logger.exception('Could not resolve asnapStatus variable ID')
         quit()
 
-    asyncio.run(event_listener())
+    asyncio.run(CLIENT.listen(
+        CLIENT_WSID,
+        ['/ws/status/newEvents', '/ws/status/updateEvents'],
+        handle_event,
+    ))
