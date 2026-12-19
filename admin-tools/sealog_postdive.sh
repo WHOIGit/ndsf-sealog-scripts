@@ -98,6 +98,7 @@ while getopts ":d:c:s:" opt; do
       ;;
    s)
       SULISCAM_USED=true
+      ;;
    \?)
       usage
       exit 0
