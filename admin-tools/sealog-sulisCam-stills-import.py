@@ -76,10 +76,10 @@ def translate_file_to_events(ppfx_file, source_dir):
             print("Adding Event Record")
 
             try:
-                r = requests.post(f'{apiServerURL}/{eventsAPIPath}', headers=headers, data = json.dumps(event))
+                r = requests.post(f'{apiServerURL}{eventsAPIPath}', headers=headers, data = json.dumps(event))
                 responseObj = json.loads(r.text)
 
-                print(f'{apiServerURL}/{eventsAPIPath}')
+                print(f'{apiServerURL}{eventsAPIPath}')
                 print(json.dumps(event))
                 print(responseObj)
 
@@ -101,7 +101,7 @@ def translate_file_to_events(ppfx_file, source_dir):
                 print("Adding Renav Aux Data Record")
 
                 try:
-                    r = requests.post(f'{apiServerURL}/{eventAuxDataAPIPath}', headers=headers, data = json.dumps(renavData))
+                    r = requests.post(f'{apiServerURL}{eventAuxDataAPIPath}', headers=headers, data = json.dumps(renavData))
                 except Exception as error:
                     print(error)
                     print(event)
@@ -117,7 +117,7 @@ def translate_file_to_events(ppfx_file, source_dir):
                 print("Adding framegrabber Aux Data Record")
 
                 try:
-                    r = requests.post(f'{apiServerURL}/{eventAuxDataAPIPath}', headers=headers, data = json.dumps(framegrabberData))
+                    r = requests.post(f'{apiServerURL}{eventAuxDataAPIPath}', headers=headers, data = json.dumps(framegrabberData))
                 except Exception as error:
                     print(error)
                     print(event)

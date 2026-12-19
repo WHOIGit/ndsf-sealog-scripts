@@ -39,7 +39,7 @@ if __name__ == '__main__':
 
   args = parser.parse_args()
 
-  r = requests.get(f'{apiServerURL}/{cruisesAPIPath}', headers=headers)
+  r = requests.get(f'{apiServerURL}{cruisesAPIPath}', headers=headers)
 
   cruises = json.loads(r.text)
   for cruise in cruises:
