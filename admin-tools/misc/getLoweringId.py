@@ -39,7 +39,7 @@ if __name__ == '__main__':
 
   args = parser.parse_args()
 
-  r = requests.get(f'{apiServerURL}/{loweringsAPIPath}', headers=headers)
+  r = requests.get(f'{apiServerURL}{loweringsAPIPath}', headers=headers)
 
   lowerings = json.loads(r.text)
   for lowering in lowerings:

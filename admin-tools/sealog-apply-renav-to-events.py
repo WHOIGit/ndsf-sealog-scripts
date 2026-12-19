@@ -34,7 +34,7 @@ auxDataTemplate = {
 
 def get_events(lowering_uid):
     try:
-        r = requests.get(f'{apiServerURL}/{eventsAPIPath}/bylowering/{lowering_uid}', headers=headers)
+        r = requests.get(f'{apiServerURL}{eventsAPIPath}/bylowering/{lowering_uid}', headers=headers)
         return json.loads(r.text)
     except Exception as error:
         print(error)
@@ -42,7 +42,7 @@ def get_events(lowering_uid):
 
 def get_lowering_uid(lowering_id):
     try:
-        r = requests.get(f'{apiServerURL}/{loweringsAPIPath}?lowering_id={lowering_id}', headers=headers)
+        r = requests.get(f'{apiServerURL}{loweringsAPIPath}?lowering_id={lowering_id}', headers=headers)
         response = json.loads(r.text)
 
         if response[0]['lowering_id']:
@@ -86,7 +86,7 @@ def match_ppi_to_event(ppi_file, events):
                 print("Adding Aux Data Record to event:", event['ts'], '-->', event['event_value'])
 
                 try:
-                    r = requests.post(f'{apiServerURL}/{eventAuxDataAPIPath}', headers=headers, data = json.dumps(ppi_data))
+                    r = requests.post(f'{apiServerURL}{eventAuxDataAPIPath}', headers=headers, data = json.dumps(ppi_data))
                     #Copy file
                 except Exception as error:
                     print("Error:", error)
@@ -104,7 +104,7 @@ def match_ppi_to_event(ppi_file, events):
                 # print("Adding Aux Data Record to event:", event['ts'], '-->', event['event_value'])
 
                 # try:
-                #     r = requests.post(f'{apiServerURL}/{eventAuxDataAPIPath}', headers=headers, data = json.dumps(ppi_data))
+                #     r = requests.post(f'{apiServerURL}{eventAuxDataAPIPath}', headers=headers, data = json.dumps(ppi_data))
                 #     #Copy file
                 # except Exception as error:
                 #     print("Error:", error)
